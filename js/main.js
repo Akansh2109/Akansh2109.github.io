@@ -413,7 +413,7 @@ const ITEMS = [
   { k: 'compass', n: 'compass', w: 104, sc: [.87, .72, 10], t: 'Travel', d: 'Travelling and exploring new places — like the trek up to Triund, 2,875 m above Dharamshala.', img: 'assets/img/triund.jpg' },
 ];
 (() => {
-  const play = $('#play'), field = $('[data-field]'), peek = $('#peek');
+  const play = $('#play'), field = $('[data-field]'), peek = $('#peek'), peekBg = $('.peek-bg');
   const autoBox = $('[data-auto]'), segBtns = $$('.seg button');
   let W = 0, H = 0, mode = 'scatter', mix = 0, z = 10, running = false;
   const objs = ITEMS.map((it, i) => {
@@ -545,20 +545,23 @@ const ITEMS = [
     im.innerHTML = o.img ? `<img src="${o.img}" alt="">` : ''; im.classList.toggle('has', !!o.img);
     $('.peek-n', peek).textContent = String(o.i + 1).padStart(2, '0') + ' · ' + o.n.toUpperCase();
     $('h3', peek).textContent = o.t; $('.peek-t', peek).textContent = o.d;
-    peek.hidden = false;
-    const pw = peek.offsetWidth, ph = peek.offsetHeight;
-    let left = o.x + 70, top = o.y - ph / 2;
-    if (left + pw > W - 12) left = o.x - 70 - pw;
-    left = clamp(left, 12, W - pw - 12); top = clamp(top, 72, H - ph - 12);
-    peek.style.left = left + 'px'; peek.style.top = top + 'px';
+    peekBg.hidden = false; peek.hidden = false;
+    // centre the card in the playground, above every object, shrinking the photo if space is short
+    const PW = play.clientWidth, PH = play.clientHeight;
+    peek.style.setProperty('--peek-img-max', 'none');
+    let ph = peek.offsetHeight;
+    if (ph > PH - 24) { const img = $('img', im); if (img) peek.style.setProperty('--peek-img-max', Math.max(120, img.offsetHeight - (ph - (PH - 24))) + 'px'); ph = peek.offsetHeight; }
+    const pw = peek.offsetWidth;
+    peek.style.left = Math.round((PW - pw) / 2) + 'px'; peek.style.top = Math.round(Math.max(12, (PH - ph) / 2)) + 'px';
     peek.style.animation = 'none'; void peek.offsetWidth; peek.style.animation = '';
     o.vs = -5; o.vr += 120; tick();
   }
-  function closePeek() { if (!peek.hidden) { peek.hidden = true; peekFor?.el.focus({ preventScroll: true }); peekFor = null; } }
+  function hidePeek() { peek.hidden = true; peekBg.hidden = true; peekFor = null; }
+  function closePeek() { if (!peek.hidden) { const o = peekFor; hidePeek(); o?.el.focus({ preventScroll: true }); } }
   $('.peek-x', peek).addEventListener('click', closePeek);
-  play.addEventListener('pointerdown', e => { if (!peek.hidden && !peek.contains(e.target) && !e.target.closest('.obj')) closePeek(); });
+  play.addEventListener('pointerdown', e => { if (!peek.hidden && !peek.contains(e.target)) { e.stopPropagation(); closePeek(); } }, true);
   // hooks for the guided hand demo below
-  play._demo = { open: i => openPeek(objs[i]), close: () => { if (!peek.hidden) { peek.hidden = true; peekFor = null; } }, count: objs.length };
+  play._demo = { open: i => openPeek(objs[i]), close: () => { if (!peek.hidden) hidePeek(); }, count: objs.length };
   addEventListener('keydown', e => { if (e.key === 'Escape') closePeek(); });
 })();
 
